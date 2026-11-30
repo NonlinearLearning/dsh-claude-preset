@@ -73,8 +73,6 @@ dsh plugin --profile web add dsh-claude-preset
    - 在隔离的 `compaction` 分组内继承 `BasicCompactionEngine`，保留 DSH 压缩阈值与检查点锁，将压缩指令替换为 Claude Code 9 段式结构化摘要，并自动剥离 `<analysis>...</analysis>` 过程草稿。
 5. **PTC 模式预设 `claude-code-ptc`（`cordis.patch.yml` + `prompt-text.js` + `tool-descriptions.js`）**
    - 预设层挂载 `@deepseek-ai/dsh-tool-executor-ptc`，并禁用 `workflow-ptc` / `tool-workflow`，使 `run_code` 成为唯一可直接调用的工具，其余工具全部变成程序内的 SDK 绑定。
-   - `buildPtcPrompt()` 只改写描述“如何调用工具”的 6 处语句（权限措辞 → `ToolCallError`、并行 → `Promise.all`、subagent 启动即返回、冒号规则 → `run_code`），行为规范、代码风格与安全边界与直接调用模式完全同文；每处改写都带锚点断言，锚点缺失时直接抛错，而不是静默输出半成品提示词。
-   - 分区遮蔽按预设区分：直接调用模式遮蔽全部 9 个被改写工具的分区；PTC 模式只遮蔽 `tool:web_fetch` / `tool:web_search`，保留 `read` / `grep` 等“该用哪个工具”的规则，因为 PTC 下的 SDK 分区只提供 schema。
 
 ---
 
@@ -141,12 +139,6 @@ dsh plugin --profile web add dsh-claude-preset
    - Subclasses `BasicCompactionEngine` inside the isolated `compaction` group (`isolate: { compaction: true, toolResultPruner: true }`) to swap in Claude Code's 9-section compaction prompt, stripping `<analysis>...</analysis>` and unwrapping `<summary>...</summary>`.
 5. **PTC preset `claude-code-ptc` (`cordis.patch.yml` + `prompt-text.js` + `tool-descriptions.js`)**:
    - Mounts `@deepseek-ai/dsh-tool-executor-ptc` and disables `workflow-ptc` / `tool-workflow` in the preset layer, making `run_code` the only directly callable tool; every other tool becomes an SDK binding inside the program.
-   - `buildPtcPrompt()` rewrites only the six statements that describe *how* tools are called (permission wording → `ToolCallError`, parallelism → `Promise.all`, subagent launch returns immediately, colon rule → `run_code`). Behavioral rules, code style, and safety boundaries are the same text as direct mode; each rewrite asserts its anchor and throws instead of shipping a half-adapted prompt.
-   - Section shadowing is preset-aware: direct mode shadows all nine rewritten tool sections; PTC mode shadows only `tool:web_fetch` / `tool:web_search`, keeping the "which tool" rules for `read` / `grep` because the PTC SDK section carries only schemas.
-
-### Known Caveat (`glob` / `grep` overflow spill files)
-
-`dsh-tool-fs-search`'s `tools/post-execute` hook saves over-cap results to a spill file only when `ctx.tools.get(exec.name, exec.agent) === tool` (exact object identity with the unshadowed `ToolDefinition`). Because `glob` and `grep` are shadowed with updated descriptions on `agent.ctx`, inline result caps remain enforced via `output.render`, while overflow spill-file creation is bypassed.
 
 ### Prompt Provenance
 
