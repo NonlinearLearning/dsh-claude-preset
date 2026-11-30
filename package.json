@@ -45,13 +45,5 @@
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
-  },
-  "scripts": {
-    "test": "node --test test/unit.test.mjs test/integration.test.mjs test/lifecycle.test.mjs",
-    "test:unit": "node --test test/unit.test.mjs",
-    "test:integration": "node --test test/integration.test.mjs",
-    "test:lifecycle": "node --test test/lifecycle.test.mjs",
-    "test:preview": "node test/preview-prompt.mjs --write",
-    "test:real": "node test/real-tool-sections.mjs"
   }
 }
